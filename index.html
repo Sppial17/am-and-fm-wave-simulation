@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analog Communication Simulator: AM vs FM</title>
+    <!-- Modern Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['ui-monospace', 'SFMono-Regular', 'monospace'],
+                    },
+                    colors: {
+                        gray: {
+                            900: '#0f172a',
+                            800: '#1e293b',
+                            700: '#334155',
+                            600: '#475569',
+                            400: '#94a3b8',
+                            300: '#cbd5e1',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            background-color: #000000;
+        }
+
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: currentColor;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #475569;
+            border-radius: 2px;
+        }
+
+        .accent-blue {
+            color: #3b82f6;
+        }
+
+        .accent-green {
+            color: #22c55e;
+        }
+
+        .accent-indigo {
+            color: #6366f1;
+        }
+
+        .accent-red {
+            color: #ef4444;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex flex-col selection:bg-indigo-500/30">
+
+    <!-- Header -->
+    <header
+        class="bg-gray-800 p-5 shadow-xl border-b border-gray-700 flex flex-col md:flex-row justify-between items-center gap-4 z-10">
+        <div class="flex items-center space-x-3">
+            <div
+                class="w-10 h-10 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-lg flex items-center justify-center shadow-lg">
+                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                </svg>
+            </div>
+            <div>
+                <h1
+                    class="text-xl md:text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-indigo-400">
+                    Analog Communication Simulator
+                </h1>
+                <p class="text-xs text-gray-400 font-medium">AM & FM Signal Analysis Tool</p>
+            </div>
+        </div>
+        <div class="flex space-x-3 w-full md:w-auto">
+            <button id="btn-download-img"
+                class="flex-1 md:flex-none flex items-center justify-center space-x-2 bg-gray-700 hover:bg-gray-600 border border-gray-600 px-4 py-2 rounded-lg text-sm font-semibold transition-all shadow">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                </svg>
+                <span>Image</span>
+            </button>
+            <button id="btn-download-audio"
+                class="flex-1 md:flex-none flex items-center justify-center space-x-2 bg-indigo-600 hover:bg-indigo-500 px-4 py-2 rounded-lg text-sm font-semibold transition-all shadow-lg shadow-indigo-500/20">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z">
+                    </path>
+                </svg>
+                <span>Record (5s)</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 relative">
+
+        <!-- Left Column: Controls (col-span-3) -->
+        <section
+            class="lg:col-span-3 bg-gray-800/80 backdrop-blur-md p-6 rounded-2xl shadow-xl border border-gray-700 flex flex-col h-[calc(100vh-120px)] lg:sticky lg:top-24 overflow-y-auto custom-scrollbar">
+
+            <!-- Mode Selector -->
+            <div class="mb-8">
+                <h2 class="text-xs uppercase tracking-wider text-gray-400 font-bold mb-3">Modulation Type</h2>
+                <div class="flex p-1 bg-gray-900 rounded-xl shadow-inner border border-gray-700">
+                    <button id="mode-am"
+                        class="flex-1 py-2.5 rounded-lg bg-blue-600 text-white font-semibold text-sm transition-all shadow-md">
+                        Amplitude (AM)
+                    </button>
+                    <button id="mode-fm"
+                        class="flex-1 py-2.5 rounded-lg text-gray-400 hover:text-white font-semibold text-sm transition-all">
+                        Frequency (FM)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Parameters -->
+            <div class="space-y-7 flex-1">
+                <h2 class="text-xs uppercase tracking-wider text-gray-400 font-bold mb-4">Signal Parameters</h2>
+
+                <!-- Carrier Freq -->
+                <div class="group">
+                    <div class="flex justify-between items-end mb-2">
+                        <label class="text-sm font-medium text-gray-300">Carrier Freq ($f_c$)</label>
+                        <span id="fc-val" class="text-sm text-blue-400 font-mono bg-blue-400/10 px-2 py-0.5 rounded">100
+                            Hz</span>
+                    </div>
+                    <input type="range" id="fc" min="100" max="1000" step="10" value="100"
+                        class="accent-blue group-hover:opacity-100 transition-opacity">
+                </div>
+
+                <!-- Carrier Amplitude -->
+                <div class="group">
+                    <div class="flex justify-between items-end mb-2">
+                        <label class="text-sm font-medium text-gray-300">Carrier Amp ($A_c$)</label>
+                        <span id="ac-val"
+                            class="text-sm text-indigo-400 font-mono bg-indigo-400/10 px-2 py-0.5 rounded">1.0</span>
+                    </div>
+                    <input type="range" id="ac" min="0.5" max="2.0" step="0.1" value="1.0"
+                        class="accent-indigo group-hover:opacity-100 transition-opacity">
+                </div>
+
+                <!-- Message Freq -->
+                <div class="group">
+                    <div class="flex justify-between items-end mb-2">
+                        <label class="text-sm font-medium text-gray-300">Message Freq ($f_m$)</label>
+                        <span id="fm-val" class="text-sm text-green-400 font-mono bg-green-400/10 px-2 py-0.5 rounded">5
+                            Hz</span>
+                    </div>
+                    <input type="range" id="fm" min="1" max="50" step="1" value="5"
+                        class="accent-green group-hover:opacity-100 transition-opacity">
+                </div>
+
+                <!-- Mod Index -->
+                <div class="group">
+                    <div class="flex justify-between items-end mb-2">
+                        <label id="mi-label" class="text-sm font-medium text-gray-300">Mod Index ($m$)</label>
+                        <span id="mi-val"
+                            class="text-sm text-red-400 font-mono bg-red-400/10 px-2 py-0.5 rounded">1.0</span>
+                    </div>
+                    <input type="range" id="mi" min="0.1" max="2.0" step="0.1" value="1.0"
+                        class="accent-red group-hover:opacity-100 transition-opacity">
+                </div>
+
+                <!-- Noise Level -->
+                <div class="group">
+                    <div class="flex justify-between items-end mb-2">
+                        <label class="text-sm font-medium text-gray-300">AWGN Noise</label>
+                        <span id="noise-val"
+                            class="text-sm text-gray-400 font-mono bg-gray-600/30 px-2 py-0.5 rounded">0.0</span>
+                    </div>
+                    <input type="range" id="noise" min="0" max="1" step="0.05" value="0"
+                        class="accent-gray-400 group-hover:opacity-100 transition-opacity">
+                </div>
+            </div>
+
+            <!-- Calculated Parameters -->
+            <div class="mt-6 pt-5 border-t border-gray-700">
+                <h2 class="text-xs uppercase tracking-wider text-gray-400 font-bold mb-3 flex justify-between items-center">
+                    <span>Live Calculations</span>
+                    <span id="calc-mode-badge" class="text-[10px] bg-blue-500/20 text-blue-400 px-2 py-0.5 rounded border border-blue-500/30">AM</span>
+                </h2>
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="bg-gray-900/50 p-2 rounded-lg border border-gray-700/50">
+                        <div class="text-[10px] text-gray-500 uppercase font-bold">Total Power ($P_t$)</div>
+                        <div id="calc-pt" class="text-sm font-mono text-gray-300">0.00 W</div>
+                    </div>
+                    <div class="bg-gray-900/50 p-2 rounded-lg border border-gray-700/50">
+                        <div class="text-[10px] text-gray-500 uppercase font-bold">Efficiency ($\eta$)</div>
+                        <div id="calc-eta" class="text-sm font-mono text-gray-300">0.0%</div>
+                    </div>
+                    <div class="bg-gray-900/50 p-2 rounded-lg border border-gray-700/50">
+                        <div class="text-[10px] text-gray-500 uppercase font-bold">Bandwidth</div>
+                        <div id="calc-bw" class="text-sm font-mono text-gray-300">0 Hz</div>
+                    </div>
+                    <div class="bg-gray-900/50 p-2 rounded-lg border border-gray-700/50">
+                        <div id="calc-extra-lbl" class="text-[10px] text-gray-500 uppercase font-bold">Sideband Pwr</div>
+                        <div id="calc-extra-val" class="text-sm font-mono text-gray-300">0.00 W</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Audio Controls -->
+            <div class="mt-8 pt-6 border-t border-gray-700">
+                <button id="btn-audio-toggle"
+                    class="w-full py-3.5 rounded-xl font-bold text-sm bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 transition-all shadow-lg shadow-green-500/20 flex items-center justify-center space-x-2 text-white">
+                    <svg id="audio-icon-play" class="w-5 h-5 block" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd"
+                            d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z"
+                            clip-rule="evenodd"></path>
+                    </svg>
+                    <svg id="audio-icon-pause" class="w-5 h-5 hidden" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd"
+                            d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z"
+                            clip-rule="evenodd"></path>
+                    </svg>
+                    <span id="audio-text">Start Synthesizer</span>
+                </button>
+                <p class="text-[10px] text-gray-500 text-center mt-3 uppercase tracking-wide">Warning: Use low volume
+                </p>
+            </div>
+
+        </section>
+
+        <!-- Right Column: Visualizer (col-span-9) -->
+        <section
+            class="lg:col-span-9 bg-gray-800/80 backdrop-blur-md p-1 rounded-2xl shadow-xl border border-gray-700 flex flex-col h-[calc(100vh-120px)] relative">
+            <div class="absolute top-4 left-6 z-10 pointer-events-none">
+                <h2 class="text-sm font-bold text-gray-300 flex items-center space-x-2">
+                    <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse block"></span>
+                    <span>Live Oscilloscope</span>
+                </h2>
+            </div>
+            <div class="absolute top-4 right-6 z-10">
+                <button id="btn-sim-toggle"
+                    class="bg-gray-700/80 hover:bg-gray-600/80 text-white px-3 py-1.5 rounded-lg text-xs font-semibold backdrop-blur transition-all border border-gray-600 shadow flex items-center space-x-2">
+                    <svg id="sim-icon-pause" class="w-3.5 h-3.5 block" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd"
+                            d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z"
+                            clip-rule="evenodd"></path>
+                    </svg>
+                    <svg id="sim-icon-play" class="w-3.5 h-3.5 hidden" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd"
+                            d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z"
+                            clip-rule="evenodd"></path>
+                    </svg>
+                    <span id="sim-text">Pause Simulation</span>
+                </button>
+            </div>
+            <div class="flex-1 w-full h-full rounded-xl overflow-hidden relative">
+                <canvas id="waveform-canvas" class="w-full h-full"></canvas>
+                <!-- Scanline overlay effect -->
+                <div class="absolute inset-0 pointer-events-none opacity-[0.03]"
+                    style="background: repeating-linear-gradient(0deg, transparent, transparent 1px, #fff 1px, #fff 2px);">
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // --- State Management ---
+        const state = {
+            mode: 'AM', // 'AM' or 'FM'
+            fc: 100,
+            ac: 1.0,
+            fm: 5,
+            mi: 1.0,
+            noise: 0.0,
+            isPlaying: false,
+            isSimulating: true
+        };
+
+        // --- DOM Elements ---
+        const els = {
+            modeAm: document.getElementById('mode-am'),
+            modeFm: document.getElementById('mode-fm'),
+            fc: document.getElementById('fc'),
+            ac: document.getElementById('ac'),
+            fm: document.getElementById('fm'),
+            mi: document.getElementById('mi'),
+            noise: document.getElementById('noise'),
+            fcVal: document.getElementById('fc-val'),
+            acVal: document.getElementById('ac-val'),
+            fmVal: document.getElementById('fm-val'),
+            miVal: document.getElementById('mi-val'),
+            noiseVal: document.getElementById('noise-val'),
+            miLabel: document.getElementById('mi-label'),
+            btnAudio: document.getElementById('btn-audio-toggle'),
+            iconPlay: document.getElementById('audio-icon-play'),
+            iconPause: document.getElementById('audio-icon-pause'),
+            audioText: document.getElementById('audio-text'),
+            btnImg: document.getElementById('btn-download-img'),
+            btnAudioRec: document.getElementById('btn-download-audio'),
+            canvas: document.getElementById('waveform-canvas'),
+            btnSim: document.getElementById('btn-sim-toggle'),
+            simIconPause: document.getElementById('sim-icon-pause'),
+            simIconPlay: document.getElementById('sim-icon-play'),
+            simText: document.getElementById('sim-text'),
+            calcModeBadge: document.getElementById('calc-mode-badge'),
+            calcPt: document.getElementById('calc-pt'),
+            calcEta: document.getElementById('calc-eta'),
+            calcBw: document.getElementById('calc-bw'),
+            calcExtraLbl: document.getElementById('calc-extra-lbl'),
+            calcExtraVal: document.getElementById('calc-extra-val')
+        };
+
+        function updateCalculations() {
+            const ac = state.ac;
+            const m = state.mi;
+            const fm = state.fm;
+            
+            els.calcModeBadge.innerText = state.mode;
+            
+            if (state.mode === 'AM') {
+                els.calcModeBadge.className = "text-[10px] bg-blue-500/20 text-blue-400 px-2 py-0.5 rounded border border-blue-500/30";
+                
+                const pc = (ac * ac) / 2;
+                const ps = (pc * m * m) / 2;
+                const pt = pc + ps;
+                const eta = (ps / pt) * 100;
+                const bw = 2 * fm;
+                
+                els.calcPt.innerText = pt.toFixed(3) + " W";
+                els.calcEta.innerText = eta.toFixed(1) + "%";
+                els.calcBw.innerText = bw + " Hz";
+                
+                els.calcExtraLbl.innerText = "Sideband Pwr";
+                els.calcExtraVal.innerText = ps.toFixed(3) + " W";
+            } else {
+                els.calcModeBadge.className = "text-[10px] bg-indigo-500/20 text-indigo-400 px-2 py-0.5 rounded border border-indigo-500/30";
+                
+                const pt = (ac * ac) / 2;
+                const dev = m * fm;
+                const bw = 2 * (dev + fm); // Carson's Rule
+                
+                els.calcPt.innerText = pt.toFixed(3) + " W";
+                els.calcEta.innerText = "N/A";
+                els.calcBw.innerText = bw.toFixed(1) + " Hz";
+                
+                els.calcExtraLbl.innerText = "Freq Dev (Δf)";
+                els.calcExtraVal.innerText = dev.toFixed(1) + " Hz";
+            }
+        }
+        
+        updateCalculations();
+
+        // --- UI Interactions ---
+        function updateUI() {
+            if (state.mode === 'AM') {
+                els.modeAm.className = "flex-1 py-2.5 rounded-lg bg-blue-600 text-white font-semibold text-sm transition-all shadow-md";
+                els.modeFm.className = "flex-1 py-2.5 rounded-lg text-gray-400 hover:text-white font-semibold text-sm transition-all";
+                els.miLabel.innerHTML = "Mod Index ($m$)";
+            } else {
+                els.modeFm.className = "flex-1 py-2.5 rounded-lg bg-indigo-600 text-white font-semibold text-sm transition-all shadow-md";
+                els.modeAm.className = "flex-1 py-2.5 rounded-lg text-gray-400 hover:text-white font-semibold text-sm transition-all";
+                els.miLabel.innerHTML = "Mod Index ($\\beta$)";
+            }
+        }
+
+        els.modeAm.addEventListener('click', () => { state.mode = 'AM'; updateUI(); updateAudioParams(); updateCalculations(); });
+        els.modeFm.addEventListener('click', () => { state.mode = 'FM'; updateUI(); updateAudioParams(); updateCalculations(); });
+
+        const inputs = ['fc', 'ac', 'fm', 'mi', 'noise'];
+        inputs.forEach(id => {
+            els[id].addEventListener('input', (e) => {
+                state[id] = parseFloat(e.target.value);
+                els[id + 'Val'].innerText = state[id] + (id === 'fc' || id === 'fm' ? ' Hz' : '');
+                updateAudioParams();
+                updateCalculations();
+            });
+        });
+
+        els.btnSim.addEventListener('click', () => {
+            state.isSimulating = !state.isSimulating;
+            if (state.isSimulating) {
+                els.simIconPause.classList.remove('hidden');
+                els.simIconPlay.classList.add('hidden');
+                els.simText.innerText = "Pause Simulation";
+            } else {
+                els.simIconPause.classList.add('hidden');
+                els.simIconPlay.classList.remove('hidden');
+                els.simText.innerText = "Resume Simulation";
+            }
+        });
+
+        // --- Canvas Engine ---
+        const ctx = els.canvas.getContext('2d');
+        let time = 0;
+        let lastFrameTime = performance.now();
+
+        function resizeCanvas() {
+            const dpr = window.devicePixelRatio || 1;
+            const rect = els.canvas.parentElement.getBoundingClientRect();
+            els.canvas.width = rect.width * dpr;
+            els.canvas.height = rect.height * dpr;
+            ctx.scale(dpr, dpr);
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function drawGrid(W, H) {
+            ctx.strokeStyle = 'rgba(34, 197, 94, 0.2)'; // subtle green grid
+            ctx.lineWidth = 1;
+
+            ctx.beginPath();
+            const stepX = W / 10;
+            const stepY = H / 12;
+            for (let x = 0; x <= W; x += stepX) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+            for (let y = 0; y <= H; y += stepY) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+            ctx.stroke();
+
+            // Pane dividers and center lines
+            ctx.strokeStyle = 'rgba(34, 197, 94, 0.4)'; // brighter green for center lines
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            
+            const tickStep = stepX / 5;
+            for (let pane = 0; pane < 3; pane++) {
+                const centerY = (pane * H / 3) + (H / 6);
+                ctx.moveTo(0, centerY); ctx.lineTo(W, centerY);
+                
+                for (let x = 0; x <= W; x += tickStep) {
+                    ctx.moveTo(x, centerY - 3);
+                    ctx.lineTo(x, centerY + 3);
+                }
+            }
+            ctx.stroke();
+
+            // Pane dividers
+            ctx.strokeStyle = 'rgba(34, 197, 94, 0.6)'; // solid green dividers
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, H / 3); ctx.lineTo(W, H / 3);
+            ctx.moveTo(0, 2 * H / 3); ctx.lineTo(W, 2 * H / 3);
+            ctx.stroke();
+        }
+
+        function drawWave(W, H, yOffset, color, waveFunc, maxAmp, title, subtitle) {
+            ctx.save();
+            ctx.translate(0, yOffset);
+
+            // Text Label
+            ctx.fillStyle = color;
+            ctx.font = 'bold 12px Inter';
+            ctx.fillText(title, 20, 20);
+            ctx.fillStyle = 'rgba(74, 222, 128, 0.7)'; // dimmed green
+            ctx.font = '10px Inter';
+            ctx.fillText(subtitle, 20, 35);
+
+            ctx.beginPath();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2.5;
+            ctx.lineJoin = 'round';
+
+            const pts = 1000;
+            // Dynamically adjust view window to always show 2 full periods of the message wave
+            const windowDuration = 2 / state.fm;
+            const dt = windowDuration / pts;
+            
+            // DSO Sweep Logic
+            const baseTime = Math.floor(time / windowDuration) * windowDuration;
+            const sweepProgress = (time % windowDuration) / windowDuration;
+            const sweepIndex = Math.floor(sweepProgress * pts);
+            const gapIndex = 15; // Gap to visually separate new vs old wave
+
+            // Use clipping to prevent spillover
+            ctx.beginPath();
+            ctx.rect(0, 0, W, H);
+            ctx.clip();
+
+            // 1. Draw new wave (left of sweep)
+            ctx.beginPath();
+            ctx.strokeStyle = color;
+            ctx.shadowBlur = 8;
+            ctx.shadowColor = color;
+            
+            for (let i = 0; i <= sweepIndex; i++) {
+                const t = baseTime + i * dt;
+                const val = waveFunc(t);
+                const x = (i / pts) * W;
+                const y = (H / 2) - (val / maxAmp) * (H / 2) * 0.85;
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+
+            // 2. Draw old wave (right of sweep)
+            ctx.beginPath();
+            ctx.shadowBlur = 0; // No glow for old wave
+            ctx.globalAlpha = 0.4; // Fade out old wave
+            
+            for (let i = sweepIndex + gapIndex; i <= pts; i++) {
+                const t = (baseTime - windowDuration) + i * dt;
+                const val = waveFunc(t);
+                const x = (i / pts) * W;
+                const y = (H / 2) - (val / maxAmp) * (H / 2) * 0.85;
+                if (i === sweepIndex + gapIndex) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+            
+            ctx.globalAlpha = 1.0;
+            
+            // 3. Draw scanning head (bright dot)
+            if (sweepIndex < pts) {
+                const t = baseTime + sweepIndex * dt;
+                const val = waveFunc(t);
+                const x = (sweepIndex / pts) * W;
+                const y = (H / 2) - (val / maxAmp) * (H / 2) * 0.85;
+                
+                ctx.beginPath();
+                ctx.arc(x, y, 3, 0, Math.PI * 2);
+                ctx.fillStyle = '#ffffff';
+                ctx.shadowBlur = 12;
+                ctx.shadowColor = '#ffffff';
+                ctx.fill();
+            }
+
+            ctx.restore();
+        }
+
+        function render() {
+            const now = performance.now();
+            const delta = (now - lastFrameTime) / 1000;
+            lastFrameTime = now;
+
+            // Advance simulation time (scale down real time for visibility if needed, but 1:1 is accurate)
+            // If fm=50, 1:1 time looks very fast. Slowing visual time down slightly looks more elegant.
+            if (state.isSimulating) {
+                time += delta * 0.5;
+            }
+
+            const W = els.canvas.width / (window.devicePixelRatio || 1);
+            const H = els.canvas.height / (window.devicePixelRatio || 1);
+
+            // Background
+            ctx.fillStyle = '#010a05'; // extremely dark green (almost black)
+            ctx.fillRect(0, 0, W, H);
+
+            drawGrid(W, H);
+
+            const h3 = H / 3;
+
+            // 1. Message Signal
+            // m(t) = cos(2π f_m t)
+            drawWave(W, h3, 0, '#4ade80',
+                (t) => Math.cos(2 * Math.PI * state.fm * t), 1.5,
+                'MESSAGE SIGNAL', 'm(t) = cos(2π f_m t)');
+
+            // 2. Carrier Signal
+            // c(t) = Ac * cos(2π f_c t)
+            drawWave(W, h3, h3, '#4ade80',
+                (t) => state.ac * Math.cos(2 * Math.PI * state.fc * t), 2.5,
+                'CARRIER SIGNAL', 'c(t) = A_c cos(2π f_c t)');
+
+            // 3. Modulated Signal
+            let modFunc;
+            let modTitle;
+            let modSub;
+            const maxAM = 2.0 + 2.0; // Max Ac + Max Mi
+            const maxFM = 2.0;       // Max Ac
+
+            if (state.mode === 'AM') {
+                // s(t) = [Ac + m*cos(2π f_m t)] * cos(2π f_c t)
+                modFunc = (t) => (state.ac + state.mi * Math.cos(2 * Math.PI * state.fm * t)) * Math.cos(2 * Math.PI * state.fc * t) + (Math.random() * 2 - 1) * state.noise * 2;
+                drawWave(W, h3, 2 * h3, '#4ade80', modFunc, maxAM, 'AM MODULATED SIGNAL', 's(t) = [A_c + m·m(t)] cos(2π f_c t)');
+            } else {
+                // s(t) = Ac * cos(2π f_c t + β*sin(2π f_m t))
+                modFunc = (t) => state.ac * Math.cos(2 * Math.PI * state.fc * t + state.mi * Math.sin(2 * Math.PI * state.fm * t)) + (Math.random() * 2 - 1) * state.noise * 2;
+                drawWave(W, h3, 2 * h3, '#4ade80', modFunc, maxFM, 'FM MODULATED SIGNAL', 's(t) = A_c cos(2π f_c t + β·sin(2π f_m t))');
+            }
+
+            requestAnimationFrame(render);
+        }
+        requestAnimationFrame(render);
+
+        // --- Web Audio API Engine ---
+        let audioCtx;
+        let mainOutGain;
+        let activeNodes = null;
+        let noiseBuffer = null;
+
+        function initAudioContext() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                mainOutGain = audioCtx.createGain();
+                mainOutGain.connect(audioCtx.destination);
+                mainOutGain.gain.value = 0.15; // Safe master volume
+                
+                // Pre-compute 2 seconds of white noise
+                const bufferSize = audioCtx.sampleRate * 2;
+                noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const output = noiseBuffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    output[i] = Math.random() * 2 - 1;
+                }
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function stopAudioInternal() {
+            if (activeNodes) {
+                activeNodes.carrierOsc.stop();
+                activeNodes.messageOsc.stop();
+                if (activeNodes.dcOffset) activeNodes.dcOffset.stop();
+                if (activeNodes.noiseSource) activeNodes.noiseSource.stop();
+                activeNodes = null;
+            }
+        }
+
+        function startAudioInternal() {
+            stopAudioInternal();
+            initAudioContext();
+
+            const carrierOsc = audioCtx.createOscillator();
+            const messageOsc = audioCtx.createOscillator();
+            carrierOsc.type = 'sine';
+            messageOsc.type = 'sine';
+
+            const noiseSource = audioCtx.createBufferSource();
+            noiseSource.buffer = noiseBuffer;
+            noiseSource.loop = true;
+            
+            const noiseGain = audioCtx.createGain();
+            noiseGain.gain.value = state.noise * 0.5; // Scale volume
+            
+            noiseSource.connect(noiseGain);
+            noiseGain.connect(mainOutGain);
+            
+            if (state.mode === 'AM') {
+                // AM Synthesis
+                const amGainNode = audioCtx.createGain();
+                amGainNode.gain.value = 0;
+
+                const dcOffset = audioCtx.createConstantSource();
+                dcOffset.offset.value = state.ac;
+
+                const msgGain = audioCtx.createGain();
+                msgGain.gain.value = state.mi;
+
+                carrierOsc.frequency.value = state.fc;
+                messageOsc.frequency.value = state.fm;
+
+                messageOsc.connect(msgGain);
+                msgGain.connect(amGainNode.gain);
+                dcOffset.connect(amGainNode.gain);
+
+                carrierOsc.connect(amGainNode);
+                amGainNode.connect(mainOutGain);
+
+                carrierOsc.start();
+                messageOsc.start();
+                dcOffset.start();
+                noiseSource.start();
+
+                activeNodes = { carrierOsc, messageOsc, msgGain, dcOffset, noiseSource, noiseGain, type: 'AM' };
+
+            } else {
+                // FM Synthesis
+                carrierOsc.frequency.value = state.fc;
+                messageOsc.frequency.value = state.fm;
+
+                const fmDeviationGain = audioCtx.createGain();
+                fmDeviationGain.gain.value = state.mi * state.fm; // β * f_m
+
+                const outGain = audioCtx.createGain();
+                outGain.gain.value = state.ac;
+
+                messageOsc.connect(fmDeviationGain);
+                fmDeviationGain.connect(carrierOsc.frequency);
+
+                carrierOsc.connect(outGain);
+                outGain.connect(mainOutGain);
+
+                carrierOsc.start();
+                messageOsc.start();
+                noiseSource.start();
+
+                activeNodes = { carrierOsc, messageOsc, fmDeviationGain, outGain, noiseSource, noiseGain, type: 'FM' };
+            }
+        }
+
+        function updateAudioParams() {
+            if (!state.isPlaying || !activeNodes) return;
+
+            // If mode was switched while playing, we must rebuild the audio graph
+            if (activeNodes.type !== state.mode) {
+                startAudioInternal();
+                return;
+            }
+
+            const t = audioCtx.currentTime;
+            
+            // Adjust noise volume dynamically
+            activeNodes.noiseGain.gain.setTargetAtTime(state.noise * 0.5, t, 0.05);
+
+            if (state.mode === 'AM') {
+                activeNodes.carrierOsc.frequency.setTargetAtTime(state.fc, t, 0.05);
+                activeNodes.messageOsc.frequency.setTargetAtTime(state.fm, t, 0.05);
+                activeNodes.dcOffset.offset.setTargetAtTime(state.ac, t, 0.05);
+                activeNodes.msgGain.gain.setTargetAtTime(state.mi, t, 0.05);
+            } else {
+                activeNodes.carrierOsc.frequency.setTargetAtTime(state.fc, t, 0.05);
+                activeNodes.messageOsc.frequency.setTargetAtTime(state.fm, t, 0.05);
+                activeNodes.fmDeviationGain.gain.setTargetAtTime(state.mi * state.fm, t, 0.05);
+                activeNodes.outGain.gain.setTargetAtTime(state.ac, t, 0.05);
+            }
+        }
+
+        els.btnAudio.addEventListener('click', () => {
+            state.isPlaying = !state.isPlaying;
+
+            if (state.isPlaying) {
+                startAudioInternal();
+                els.btnAudio.classList.remove('from-emerald-500', 'to-green-600', 'shadow-green-500/20');
+                els.btnAudio.classList.add('from-red-500', 'to-pink-600', 'shadow-red-500/20');
+                els.iconPlay.classList.add('hidden');
+                els.iconPause.classList.remove('hidden');
+                els.audioText.innerText = "Stop Synthesizer";
+            } else {
+                stopAudioInternal();
+                els.btnAudio.classList.remove('from-red-500', 'to-pink-600', 'shadow-red-500/20');
+                els.btnAudio.classList.add('from-emerald-500', 'to-green-600', 'shadow-green-500/20');
+                els.iconPause.classList.add('hidden');
+                els.iconPlay.classList.remove('hidden');
+                els.audioText.innerText = "Start Synthesizer";
+            }
+        });
+
+        // --- Export / Download ---
+        els.btnImg.addEventListener('click', () => {
+            const dataUrl = els.canvas.toDataURL('image/png');
+            const a = document.createElement('a');
+            a.href = dataUrl;
+            a.download = `simulation_${state.mode.toLowerCase()}.png`;
+            a.click();
+        });
+
+        let mediaRecorder;
+        let audioChunks = [];
+
+        els.btnAudioRec.addEventListener('click', () => {
+            if (mediaRecorder && mediaRecorder.state === 'recording') return;
+
+            initAudioContext();
+
+            // If not playing, start it silently to capture
+            let tempStarted = false;
+            if (!state.isPlaying) {
+                startAudioInternal();
+                tempStarted = true;
+            }
+
+            const dest = audioCtx.createMediaStreamDestination();
+            mainOutGain.connect(dest);
+
+            try {
+                // Prefer webm for better browser support when recording
+                mediaRecorder = new MediaRecorder(dest.stream, { mimeType: 'audio/webm' });
+            } catch (e) {
+                // Fallback to default
+                mediaRecorder = new MediaRecorder(dest.stream);
+            }
+
+            audioChunks = [];
+            mediaRecorder.ondataavailable = e => {
+                if (e.data.size > 0) audioChunks.push(e.data);
+            };
+
+            mediaRecorder.onstop = () => {
+                const blob = new Blob(audioChunks, { type: 'audio/webm' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `simulation_${state.mode.toLowerCase()}_audio.webm`;
+                a.click();
+                URL.revokeObjectURL(url);
+
+                mainOutGain.disconnect(dest);
+                if (tempStarted) stopAudioInternal();
+
+                // Reset UI
+                els.btnAudioRec.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path></svg><span>Record (5s)</span>`;
+                els.btnAudioRec.disabled = false;
+                els.btnAudioRec.classList.remove('opacity-50', 'cursor-not-allowed', 'animate-pulse');
+            };
+
+            mediaRecorder.start();
+
+            // Update UI during recording
+            els.btnAudioRec.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-500 animate-pulse block"></span><span>Recording...</span>`;
+            els.btnAudioRec.disabled = true;
+            els.btnAudioRec.classList.add('opacity-80', 'cursor-not-allowed', 'animate-pulse');
+
+            // Stop after 5 seconds
+            setTimeout(() => {
+                if (mediaRecorder.state === 'recording') mediaRecorder.stop();
+            }, 5000);
+        });
+
+    </script>
+</body>
+
+</html>
